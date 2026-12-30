@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FCSIT ConsultLink — Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-slate-200 p-8">
+    <div class="mb-6 text-center">
+      <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 mb-2">
+        WIA2006 Prototype
+      </span>
+      <h1 class="text-2xl font-bold text-slate-900">FCSIT ConsultLink</h1>
+      <p class="text-sm text-slate-500 mt-1">Sign in to manage academic & FYP consultations</p>
+    </div>
+
+    <form id="loginForm" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+        <input
+          id="email"
+          type="email"
+          required
+          placeholder="aiman@siswa.um.edu.my"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+        <input
+          id="password"
+          type="password"
+          required
+          placeholder="••••••••"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+
+      <p id="errorMsg" class="text-sm text-red-600 hidden"></p>
+
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 text-sm transition"
+      >
+        Sign In
+      </button>
+    </form>
+
+    <div class="mt-6 pt-5 border-t border-slate-200">
+      <p class="text-xs font-medium text-slate-500 mb-2">Quick Demo Accounts (password: 123)</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onclick="fillDemo('aiman@siswa.um.edu.my', '123')"
+          class="rounded-lg border border-slate-300 hover:bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 text-left"
+        >
+          Student: Aiman
+        </button>
+        <button
+          type="button"
+          onclick="fillDemo('razak@um.edu.my', '123')"
+          class="rounded-lg border border-slate-300 hover:bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 text-left"
+        >
+          Lecturer: Dr. Razak
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script>
+    function fillDemo(email, password) {
+      document.getElementById("email").value = email;
+      document.getElementById("password").value = password;
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const res = login(email, password);
+      const err = document.getElementById("errorMsg");
+
+      if (!res.ok) {
+        err.textContent = res.message;
+        err.classList.remove("hidden");
+        return;
+      }
+
+      err.classList.add("hidden");
+      if (res.user.role === "student") {
+        window.location.href = "pages/student/dashboard.html";
+      } else {
+        window.location.href = "pages/lecturer/dashboard.html";
+      }
+    });
+  </script>
+</body>
+</html>
