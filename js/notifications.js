@@ -1,5 +1,6 @@
 // In-app notifications (FR10)
 const NOTIF_KEY = "cl_notifications";
+const SEEN_REQ_KEY = "cl_seen_lecturer_requests";
 
 function getNotifications() {
   return JSON.parse(localStorage.getItem(NOTIF_KEY)) || [];
@@ -34,5 +35,31 @@ function markNotificationRead(notifId) {
   if (target) {
     target.isRead = true;
     saveNotifications(list);
+  }
+}
+
+// Surfaces new Pending student requests as lecturer notifications without modifying storage.js
+function syncIncomingRequestNotifications(lecturerId) {
+  const seen = JSON.parse(localStorage.getItem(SEEN_REQ_KEY)) || [];
+  const seenSet = new Set(seen);
+  const pending = getAppointments().filter(
+    (a) => a.lecturerId === lecturerId && a.status === "Pending"
+  );
+
+  let added = false;
+  for (const apt of pending) {
+    if (!seenSet.has(apt.id)) {
+      pushNotification(
+        lecturerId,
+        `New ${apt.type} request (${apt.id}) from ${apt.studentId}: ${apt.purpose}`,
+        { aptId: apt.id, type: "incoming_request" }
+      );
+      seenSet.add(apt.id);
+      added = true;
+    }
+  }
+
+  if (added) {
+    localStorage.setItem(SEEN_REQ_KEY, JSON.stringify([...seenSet]));
   }
 }

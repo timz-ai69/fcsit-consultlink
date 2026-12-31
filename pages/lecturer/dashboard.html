@@ -85,8 +85,33 @@
       </div>
 
       <div>
-        <h3 class="text-sm font-bold text-slate-800 mb-2">Pending Reschedules</h3>
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold text-slate-800">Pending Reschedules</h3>
+          <button id="seedRescheduleBtn" type="button" class="rounded border border-slate-300 hover:bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+            Seed Sample Reschedule
+          </button>
+        </div>
         <div id="rescheduleList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- Appointment History -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Appointment History</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-slate-500">
+              <th class="py-2 pr-3">ID</th>
+              <th class="py-2 pr-3">Student</th>
+              <th class="py-2 pr-3">Type</th>
+              <th class="py-2 pr-3">Status</th>
+              <th class="py-2 pr-3">Purpose</th>
+              <th class="py-2">Remark / Reason</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
   </main>
@@ -124,7 +149,30 @@
       }[m]));
     }
 
+    function formatStudent(usersMap, studentId) {
+      const u = usersMap.get(studentId);
+      if (!u) return escapeHtml(studentId);
+      const meta = [u.email, u.department].filter(Boolean).join(" · ");
+      return `
+        <div class="font-semibold">${escapeHtml(u.name)}</div>
+        ${meta ? `<div class="text-xs text-slate-500">${escapeHtml(meta)}</div>` : ""}
+      `;
+    }
+
+    function statusBadge(status) {
+      const map = {
+        Approved: "bg-emerald-100 text-emerald-800",
+        Rejected: "bg-rose-100 text-rose-800",
+        Cancelled: "bg-amber-100 text-amber-800",
+        Pending: "bg-slate-100 text-slate-700",
+      };
+      const cls = map[status] || "bg-slate-100 text-slate-700";
+      return `<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}">${escapeHtml(status)}</span>`;
+    }
+
     function render() {
+      syncIncomingRequestNotifications(currentUser.id);
+
       const usersMap = new Map(getUsers().map((u) => [u.id, u]));
       const slots = getLecturerSlots(currentUser.id);
 
@@ -166,8 +214,8 @@
         ? pending.map((a) => `
             <div class="rounded-lg border border-slate-200 p-3 space-y-2">
               <div class="text-sm">
-                <span class="font-semibold">${escapeHtml(usersMap.get(a.studentId)?.name || a.studentId)}</span>
-                <span class="text-slate-500">· ${escapeHtml(a.type)} — ${escapeHtml(a.purpose)}</span>
+                ${formatStudent(usersMap, a.studentId)}
+                <div class="text-slate-600 mt-1">· ${escapeHtml(a.type)} — ${escapeHtml(a.purpose)}</div>
               </div>
               <div class="flex flex-wrap gap-2">
                 <input id="rem-${escapeHtml(a.id)}" placeholder="Remark (required for reject)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
@@ -178,12 +226,13 @@
           `).join("")
         : `<p class="text-sm text-slate-400">No pending requests.</p>`;
 
-      const approved = getAppointments().filter((a) => a.lecturerId === currentUser.id && a.status === "Approved");
+      const lecturerApts = getAppointments().filter((a) => a.lecturerId === currentUser.id);
+      const approved = lecturerApts.filter((a) => a.status === "Approved");
       document.getElementById("approvedBody").innerHTML = approved.length
         ? approved.map((a) => `
             <tr>
               <td class="py-2 pr-3 font-mono text-xs">${escapeHtml(a.id)}</td>
-              <td class="py-2 pr-3">${escapeHtml(usersMap.get(a.studentId)?.name || a.studentId)}</td>
+              <td class="py-2 pr-3">${formatStudent(usersMap, a.studentId)}</td>
               <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
               <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
               <td class="py-2 flex gap-2">
@@ -193,6 +242,20 @@
             </tr>
           `).join("")
         : `<tr><td colspan="5" class="py-3 text-slate-400">No approved consultations yet.</td></tr>`;
+
+      const history = lecturerApts.filter((a) => a.status !== "Pending");
+      document.getElementById("historyBody").innerHTML = history.length
+        ? history.slice().reverse().map((a) => `
+            <tr>
+              <td class="py-2 pr-3 font-mono text-xs">${escapeHtml(a.id)}</td>
+              <td class="py-2 pr-3">${formatStudent(usersMap, a.studentId)}</td>
+              <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
+              <td class="py-2 pr-3">${statusBadge(a.status)}</td>
+              <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
+              <td class="py-2 text-slate-600">${escapeHtml(a.remark || a.reason || "-")}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="py-3 text-slate-400">No decided consultations yet.</td></tr>`;
 
       const resch = getChangeRequests().filter((c) => c.status === "Pending");
       document.getElementById("rescheduleList").innerHTML = resch.length
@@ -207,6 +270,25 @@
           `).join("")
         : `<p class="text-sm text-slate-400">No pending reschedules.</p>`;
     }
+
+    document.getElementById("seedRescheduleBtn").addEventListener("click", () => {
+      const openSlot = getLecturerSlots(currentUser.id).find((s) => !s.isBooked);
+      const apt = getAppointments().find((a) => a.lecturerId === currentUser.id);
+      if (!openSlot || !apt) {
+        showAlert("Create at least one unbooked slot first to seed a reschedule.", false);
+        return;
+      }
+      const changes = getChangeRequests();
+      changes.push({
+        id: "chg_" + Date.now(),
+        aptId: apt.id,
+        newSlotId: openSlot.id,
+        status: "Pending",
+      });
+      localStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
+      showAlert(`Seeded reschedule request for ${apt.id} → ${openSlot.id}.`, true);
+      render();
+    });
 
     document.getElementById("slotForm").addEventListener("submit", (e) => {
       e.preventDefault();
