@@ -1,0 +1,52 @@
+// Cancellations & reschedule decisions (FR08, FR10)
+const CHANGES_KEY = "cl_changes";
+
+function getChangeRequests() {
+  return JSON.parse(localStorage.getItem(CHANGES_KEY)) || [];
+}
+
+function cancelConsultation(aptId, reason, actorRole = "lecturer") {
+  const cleanReason = String(reason || "").trim();
+  if (!cleanReason) return { ok: false, message: "A cancellation reason is required." };
+
+  const res = updateAppointmentStatus(aptId, "Cancelled", cleanReason);
+  if (!res.ok) return res;
+
+  const apt = res.appointment;
+  const recipient = actorRole === "lecturer" ? apt.studentId : apt.lecturerId;
+  pushNotification(recipient, `Consultation ${apt.id} was cancelled. Reason: ${cleanReason}`, { aptId: apt.id });
+  return { ok: true, appointment: apt };
+}
+
+function decideRescheduleRequest(changeId, approve) {
+  const changes = getChangeRequests();
+  const chg = changes.find((c) => c.id === changeId);
+  if (!chg) return { ok: false, message: "Reschedule request not found." };
+
+  const apts = getAppointments();
+  const apt = apts.find((a) => a.id === chg.aptId);
+  const slots = getSlots();
+  if (!apt) return { ok: false, message: "Appointment not found." };
+
+  if (approve) {
+    const newSlot = slots.find((s) => s.id === chg.newSlotId);
+    if (!newSlot || newSlot.isBooked) return { ok: false, message: "Target slot is no longer available." };
+
+    const oldSlot = slots.find((s) => s.id === apt.slotId);
+    if (oldSlot) oldSlot.isBooked = false;
+    newSlot.isBooked = true;
+    apt.slotId = newSlot.id;
+    apt.status = "Approved";
+    chg.status = "Approved";
+    pushNotification(apt.studentId, `Reschedule approved for ${apt.id} (${newSlot.date} ${newSlot.startTime}).`);
+  } else {
+    apt.status = "Approved";
+    chg.status = "Rejected";
+    pushNotification(apt.studentId, `Reschedule request for ${apt.id} was declined; original slot remains active.`);
+  }
+
+  localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(slots));
+  localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(apts));
+  localStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
+  return { ok: true, change: chg };
+}

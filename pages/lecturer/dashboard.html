@@ -6,26 +6,263 @@
   <title>Lecturer Dashboard — FCSIT ConsultLink</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-slate-100">
+<body class="min-h-screen bg-slate-100 text-slate-900">
   <nav class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-    <h1 class="font-bold text-indigo-700 text-lg">FCSIT ConsultLink <span class="text-slate-400 font-normal">| Lecturer</span></h1>
+    <h1 class="font-bold text-indigo-700 text-lg">
+      FCSIT ConsultLink <span class="text-slate-400 font-normal">| Lecturer</span>
+    </h1>
     <div class="flex items-center gap-4">
       <span id="userName" class="text-sm text-slate-700 font-medium"></span>
-      <button onclick="handleLogout()" class="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-medium">Logout</button>
+      <button onclick="handleLogout()" class="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-medium">
+        Logout
+      </button>
     </div>
   </nav>
-  <main class="max-w-4xl mx-auto p-6">
-    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-      <h2 class="text-xl font-bold text-slate-900 mb-1">Lecturer Module Workspace (Hakimi)</h2>
-      <p class="text-sm text-slate-500">Logged in successfully! This page is connected to <code>js/storage.js</code>.</p>
-    </div>
+
+  <main class="max-w-5xl mx-auto p-6 space-y-6">
+    <div id="alertBox" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+    <div id="reminderBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 font-medium"></div>
+
+    <!-- Notifications (FR10) -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Notifications</h2>
+      <div id="notifList" class="space-y-2"></div>
+    </section>
+
+    <!-- Slots & Weekly Repeat (FR02, FR09, FR11) -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Consultation Slots</h2>
+      <form id="slotForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-4">
+        <input id="slotDate" type="date" value="2027-01-04" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input id="startTime" type="time" value="13:00" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input id="endTime" type="time" value="13:30" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input id="repeatWeeks" type="number" min="1" max="12" value="1" title="Repeat weekly (weeks)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2">
+          Add Slot(s)
+        </button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-slate-500">
+              <th class="py-2 pr-3">ID</th>
+              <th class="py-2 pr-3">Date</th>
+              <th class="py-2 pr-3">Time</th>
+              <th class="py-2 pr-3">Repeat</th>
+              <th class="py-2 pr-3">Booked</th>
+              <th class="py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="slotsBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Pending Requests (FR04–FR07) -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Pending Requests</h2>
+      <div id="pendingList" class="space-y-3"></div>
+    </section>
+
+    <!-- Approved & Reschedules (FR07, FR08, FR13) -->
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 space-y-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 mb-3">Approved Consultations</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-left text-slate-500">
+                <th class="py-2 pr-3">ID</th>
+                <th class="py-2 pr-3">Student</th>
+                <th class="py-2 pr-3">Type</th>
+                <th class="py-2 pr-3">Purpose</th>
+                <th class="py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="approvedBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold text-slate-800 mb-2">Pending Reschedules</h3>
+        <div id="rescheduleList" class="space-y-2"></div>
+      </div>
+    </section>
   </main>
+
   <script src="../../js/storage.js"></script>
+  <script src="../../js/slots.js"></script>
+  <script src="../../js/notifications.js"></script>
+  <script src="../../js/decisions.js"></script>
+  <script src="../../js/changes.js"></script>
+  <script src="../../js/repeatSlots.js"></script>
+  <script src="../../js/reminders.js"></script>
+  <script src="../../js/calendarExport.js"></script>
   <script>
-    const user = getCurrentUser();
-    if (!user || user.role !== "lecturer") window.location.href = "../../index.html";
-    document.getElementById("userName").textContent = user.name;
-    function handleLogout() { logout(); window.location.href = "../../index.html"; }
+    const currentUser = getCurrentUser();
+    if (!currentUser || currentUser.role !== "lecturer") {
+      window.location.href = "../../index.html";
+    }
+    document.getElementById("userName").textContent = currentUser.name;
+    function handleLogout() {
+      logout();
+      window.location.href = "../../index.html";
+    }
+
+    const alertBox = document.getElementById("alertBox");
+    function showAlert(msg, ok = true) {
+      alertBox.className = ok
+        ? "rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+        : "rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900";
+      alertBox.textContent = msg;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function render() {
+      const usersMap = new Map(getUsers().map((u) => [u.id, u]));
+      const slots = getLecturerSlots(currentUser.id);
+
+      const soon = getUpcomingRemindersForLecturer(currentUser.id);
+      const remBox = document.getElementById("reminderBox");
+      if (soon.length) {
+        remBox.classList.remove("hidden");
+        remBox.textContent = `Reminder: ${soon.length} approved consultation(s) within 24 hours.`;
+      } else {
+        remBox.classList.add("hidden");
+      }
+
+      const notifs = getUserNotifications(currentUser.id).slice().reverse();
+      document.getElementById("notifList").innerHTML = notifs.length
+        ? notifs.map((n) => `
+            <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm ${n.isRead ? "text-slate-400 bg-slate-50" : "bg-white"}">
+              <span>${escapeHtml(n.message)}</span>
+              ${n.isRead ? "" : `<button data-read="${escapeHtml(n.id)}" class="ml-3 rounded bg-slate-200 hover:bg-slate-300 px-2.5 py-1 text-xs font-medium text-slate-800">Mark read</button>`}
+            </div>
+          `).join("")
+        : `<p class="text-sm text-slate-400">No notifications.</p>`;
+
+      document.getElementById("slotsBody").innerHTML = slots.map((s) => `
+        <tr>
+          <td class="py-2 pr-3 font-mono text-xs">${escapeHtml(s.id)}</td>
+          <td class="py-2 pr-3">${escapeHtml(s.date)}</td>
+          <td class="py-2 pr-3">${escapeHtml(s.startTime)}–${escapeHtml(s.endTime)}</td>
+          <td class="py-2 pr-3 font-mono text-xs">${escapeHtml(s.repeatGroupId || "-")}</td>
+          <td class="py-2 pr-3">${s.isBooked ? "Yes" : "No"}</td>
+          <td class="py-2 flex gap-2">
+            <button data-edit="${escapeHtml(s.id)}" class="rounded border border-slate-300 hover:bg-slate-100 px-2.5 py-1 text-xs font-medium">Edit</button>
+            <button data-del="${escapeHtml(s.id)}" class="rounded border border-rose-300 text-rose-700 hover:bg-rose-50 px-2.5 py-1 text-xs font-medium">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+
+      const pending = getPendingRequestsForLecturer(currentUser.id);
+      document.getElementById("pendingList").innerHTML = pending.length
+        ? pending.map((a) => `
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+              <div class="text-sm">
+                <span class="font-semibold">${escapeHtml(usersMap.get(a.studentId)?.name || a.studentId)}</span>
+                <span class="text-slate-500">· ${escapeHtml(a.type)} — ${escapeHtml(a.purpose)}</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <input id="rem-${escapeHtml(a.id)}" placeholder="Remark (required for reject)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+                <button data-decide="${escapeHtml(a.id)}" data-val="Approved" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5">Approve</button>
+                <button data-decide="${escapeHtml(a.id)}" data-val="Rejected" class="rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-3 py-1.5">Reject</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="text-sm text-slate-400">No pending requests.</p>`;
+
+      const approved = getAppointments().filter((a) => a.lecturerId === currentUser.id && a.status === "Approved");
+      document.getElementById("approvedBody").innerHTML = approved.length
+        ? approved.map((a) => `
+            <tr>
+              <td class="py-2 pr-3 font-mono text-xs">${escapeHtml(a.id)}</td>
+              <td class="py-2 pr-3">${escapeHtml(usersMap.get(a.studentId)?.name || a.studentId)}</td>
+              <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
+              <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
+              <td class="py-2 flex gap-2">
+                <button data-ics="${escapeHtml(a.id)}" class="rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50 px-2.5 py-1 text-xs font-medium">.ics</button>
+                <button data-cancel="${escapeHtml(a.id)}" class="rounded border border-rose-300 text-rose-700 hover:bg-rose-50 px-2.5 py-1 text-xs font-medium">Cancel</button>
+              </td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5" class="py-3 text-slate-400">No approved consultations yet.</td></tr>`;
+
+      const resch = getChangeRequests().filter((c) => c.status === "Pending");
+      document.getElementById("rescheduleList").innerHTML = resch.length
+        ? resch.map((c) => `
+            <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
+              <span>${escapeHtml(c.aptId)} → ${escapeHtml(c.newSlotId)}</span>
+              <div class="flex gap-2">
+                <button data-resch="${escapeHtml(c.id)}" data-ok="1" class="rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-2.5 py-1">Approve</button>
+                <button data-resch="${escapeHtml(c.id)}" data-ok="0" class="rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-2.5 py-1">Reject</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="text-sm text-slate-400">No pending reschedules.</p>`;
+    }
+
+    document.getElementById("slotForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const weeks = Number(document.getElementById("repeatWeeks").value) || 1;
+      const date = document.getElementById("slotDate").value;
+      const start = document.getElementById("startTime").value;
+      const end = document.getElementById("endTime").value;
+      const res = weeks > 1
+        ? createWeeklySlots(currentUser.id, date, start, end, weeks)
+        : createSlotValidated(currentUser.id, date, start, end);
+      showAlert(res.message || `Created ${res.created?.length || 1} slot(s).`, res.ok);
+      render();
+    });
+
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.read) {
+        markNotificationRead(t.dataset.read);
+        render();
+      } else if (t.dataset.edit) {
+        const startTime = prompt("New start time (HH:MM):", "10:00");
+        const endTime = prompt("New end time (HH:MM):", "10:30");
+        if (!startTime || !endTime) return;
+        const res = editSlot(t.dataset.edit, { startTime, endTime });
+        showAlert(res.message || "Slot updated.", res.ok);
+        render();
+      } else if (t.dataset.del) {
+        const res = closeSlot(t.dataset.del);
+        showAlert(res.message || "Slot deleted.", res.ok);
+        render();
+      } else if (t.dataset.decide) {
+        const id = t.dataset.decide;
+        const rem = document.getElementById(`rem-${id}`)?.value || "";
+        const res = decideAppointment(id, t.dataset.val, rem);
+        showAlert(res.message || `Marked ${t.dataset.val}.`, res.ok);
+        render();
+      } else if (t.dataset.cancel) {
+        const reason = prompt("Cancellation reason:");
+        if (reason === null) return;
+        const res = cancelConsultation(t.dataset.cancel, reason, "lecturer");
+        showAlert(res.message || "Cancelled.", res.ok);
+        render();
+      } else if (t.dataset.ics) {
+        const apt = getAppointments().find((a) => a.id === t.dataset.ics);
+        const slot = getSlots().find((s) => s.id === apt?.slotId);
+        const stu = getUsers().find((u) => u.id === apt?.studentId);
+        downloadConsultationIcs(apt, slot, stu?.name);
+      } else if (t.dataset.resch) {
+        const res = decideRescheduleRequest(t.dataset.resch, t.dataset.ok === "1");
+        showAlert(res.message || "Reschedule updated.", res.ok);
+        render();
+      }
+    });
+
+    render();
   </script>
 </body>
 </html>
