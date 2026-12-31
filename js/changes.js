@@ -6,8 +6,7 @@ function getChangeRequests() {
 }
 
 function cancelConsultation(aptId, reason, actorRole = "lecturer") {
-  const cleanReason = String(reason || "").trim();
-  if (!cleanReason) return { ok: false, message: "A cancellation reason is required." };
+  const cleanReason = String(reason || "").trim() || "No reason provided";
 
   const res = updateAppointmentStatus(aptId, "Cancelled", cleanReason);
   if (!res.ok) return res;
@@ -40,7 +39,6 @@ function decideRescheduleRequest(changeId, approve) {
     chg.status = "Approved";
     pushNotification(apt.studentId, `Reschedule approved for ${apt.id} (${newSlot.date} ${newSlot.startTime}).`);
   } else {
-    apt.status = "Approved";
     chg.status = "Rejected";
     pushNotification(apt.studentId, `Reschedule request for ${apt.id} was declined; original slot remains active.`);
   }

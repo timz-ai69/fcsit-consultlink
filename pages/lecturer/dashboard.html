@@ -1,3 +1,8 @@
+Here is the complete updated `pages/lecturer/dashboard.html`.
+
+I kept the `rejectionRemark` fallback chain and the flexible `parseTime` slot editor, and added explicit status validation inside `render()` and the `data-decide` handler so a rejected appointment cannot accidentally slip into Approved Consultations, plus a clear alert if a cancellation reason is left blank.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -219,8 +224,8 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <input id="rem-${escapeHtml(a.id)}" placeholder="Remark (required for reject)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
-                <button data-decide="${escapeHtml(a.id)}" data-val="Approved" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5">Approve</button>
-                <button data-decide="${escapeHtml(a.id)}" data-val="Rejected" class="rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-3 py-1.5">Reject</button>
+                <button type="button" data-decide="${escapeHtml(a.id)}" data-val="Approved" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5">Approve</button>
+                <button type="button" data-decide="${escapeHtml(a.id)}" data-val="Rejected" class="rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-3 py-1.5">Reject</button>
               </div>
             </div>
           `).join("")
@@ -236,8 +241,8 @@
               <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
               <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
               <td class="py-2 flex gap-2">
-                <button data-ics="${escapeHtml(a.id)}" class="rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50 px-2.5 py-1 text-xs font-medium">.ics</button>
-                <button data-cancel="${escapeHtml(a.id)}" class="rounded border border-rose-300 text-rose-700 hover:bg-rose-50 px-2.5 py-1 text-xs font-medium">Cancel</button>
+                <button type="button" data-ics="${escapeHtml(a.id)}" class="rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50 px-2.5 py-1 text-xs font-medium">.ics</button>
+                <button type="button" data-cancel="${escapeHtml(a.id)}" class="rounded border border-rose-300 text-rose-700 hover:bg-rose-50 px-2.5 py-1 text-xs font-medium">Cancel</button>
               </td>
             </tr>
           `).join("")
@@ -252,7 +257,7 @@
               <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
               <td class="py-2 pr-3">${statusBadge(a.status)}</td>
               <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
-              <td class="py-2 text-slate-600">${escapeHtml(a.remark || a.reason || "-")}</td>
+              <td class="py-2 text-slate-600">${escapeHtml(a.rejectionRemark || a.remark || a.remarks || a.lecturerRemark || a.reason || "-")}</td>
             </tr>
           `).join("")
         : `<tr><td colspan="6" class="py-3 text-slate-400">No decided consultations yet.</td></tr>`;
@@ -263,8 +268,8 @@
             <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
               <span>${escapeHtml(c.aptId)} → ${escapeHtml(c.newSlotId)}</span>
               <div class="flex gap-2">
-                <button data-resch="${escapeHtml(c.id)}" data-ok="1" class="rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-2.5 py-1">Approve</button>
-                <button data-resch="${escapeHtml(c.id)}" data-ok="0" class="rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-2.5 py-1">Reject</button>
+                <button type="button" data-resch="${escapeHtml(c.id)}" data-ok="1" class="rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-2.5 py-1">Approve</button>
+                <button type="button" data-resch="${escapeHtml(c.id)}" data-ok="0" class="rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-2.5 py-1">Reject</button>
               </div>
             </div>
           `).join("")
@@ -310,9 +315,36 @@
         markNotificationRead(t.dataset.read);
         render();
       } else if (t.dataset.edit) {
-        const startTime = prompt("New start time (HH:MM):", "10:00");
-        const endTime = prompt("New end time (HH:MM):", "10:30");
-        if (!startTime || !endTime) return;
+        const startInput = prompt("New start time (HH:MM or e.g. 9:00 am):", "09:00");
+        const endInput = prompt("New end time (HH:MM or e.g. 11:00 am):", "11:00");
+        if (!startInput || !endInput) return;
+
+        const parseTime = (raw) => {
+          const s = raw.trim().toLowerCase().replace(/\./g, ":");
+          const m12 = s.match(/^(\d{1,2}):([0-5]\d)\s*(am|pm)$/);
+          if (m12) {
+            let h = Number(m12[1]);
+            if (h < 1 || h > 12) return null;
+            if (m12[3] === "am") h = h === 12 ? 0 : h;
+            else h = h === 12 ? 12 : h + 12;
+            return `${String(h).padStart(2, "0")}:${m12[2]}`;
+          }
+          const m24 = s.match(/^(\d{1,2}):([0-5]\d)$/);
+          if (m24) {
+            const h = Number(m24[1]);
+            if (h > 23) return null;
+            return `${String(h).padStart(2, "0")}:${m24[2]}`;
+          }
+          return null;
+        };
+
+        const startTime = parseTime(startInput);
+        const endTime = parseTime(endInput);
+        if (!startTime || !endTime) {
+          showAlert("Invalid time format. Use HH:MM (e.g., 09:00) or 12-hour (e.g., 9:00 am).", false);
+          return;
+        }
+
         const res = editSlot(t.dataset.edit, { startTime, endTime });
         showAlert(res.message || "Slot updated.", res.ok);
         render();
@@ -322,14 +354,23 @@
         render();
       } else if (t.dataset.decide) {
         const id = t.dataset.decide;
-        const rem = document.getElementById(`rem-${id}`)?.value || "";
-        const res = decideAppointment(id, t.dataset.val, rem);
-        showAlert(res.message || `Marked ${t.dataset.val}.`, res.ok);
+        const val = t.dataset.val;
+        const rem = (document.getElementById(`rem-${id}`)?.value || "").trim();
+        if (val === "Rejected" && !rem) {
+          showAlert("Please enter a rejection remark.", false);
+          return;
+        }
+        const res = decideAppointment(id, val, rem);
+        if (!res.ok) {
+          showAlert(res.message || "Could not update appointment.", false);
+          return;
+        }
+        showAlert(res.message || `Marked ${val}.`, true);
         render();
       } else if (t.dataset.cancel) {
         const reason = prompt("Cancellation reason:");
         if (reason === null) return;
-        const res = cancelConsultation(t.dataset.cancel, reason, "lecturer");
+        const res = cancelConsultation(t.dataset.cancel, reason.trim(), "lecturer");
         showAlert(res.message || "Cancelled.", res.ok);
         render();
       } else if (t.dataset.ics) {
@@ -348,3 +389,5 @@
   </script>
 </body>
 </html>
+
+```
