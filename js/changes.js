@@ -6,16 +6,81 @@ function getChangeRequests() {
 }
 
 function cancelConsultation(aptId, reason, actorRole = "lecturer") {
-  const cleanReason = String(reason || "").trim();
-  if (!cleanReason) return { ok: false, message: "A cancellation reason is required." };
 
-  const res = updateAppointmentStatus(aptId, "Cancelled", cleanReason);
-  if (!res.ok) return res;
+    const cleanReason = String(reason || "").trim();
 
-  const apt = res.appointment;
-  const recipient = actorRole === "lecturer" ? apt.studentId : apt.lecturerId;
-  pushNotification(recipient, `Consultation ${apt.id} was cancelled. Reason: ${cleanReason}`, { aptId: apt.id });
-  return { ok: true, appointment: apt };
+    // Validate cancellation reason
+    if (!cleanReason) {
+        return {
+            ok: false,
+            message: "A cancellation reason is required."
+        };
+    }
+
+    // Find the appointment
+    const appointment = getAppointments().find(
+        a => a.id === aptId
+    );
+
+    if (!appointment) {
+        return {
+            ok: false,
+            message: "Appointment not found."
+        };
+    }
+
+    // Prevent cancellation of inactive appointments
+    if (!["Pending", "Approved", "Reschedule Requested"]
+        .includes(appointment.status)) {
+        return {
+            ok: false,
+            message: "This appointment cannot be cancelled."
+        };
+    }
+
+    // Update appointment status and release the slot
+    const res = updateAppointmentStatus(
+        aptId,
+        "Cancelled",
+        cleanReason
+    );
+
+    if (!res.ok) return res;
+
+    const apt = res.appointment;
+
+    // Cancel any pending rescheduling requests
+    const changes = getChangeRequests();
+
+    for (const change of changes) {
+        if (
+            change.aptId === aptId &&
+            change.status === "Pending"
+        ) {
+            change.status = "Cancelled";
+        }
+    }
+
+    localStorage.setItem(
+        CHANGES_KEY,
+        JSON.stringify(changes)
+    );
+
+    // Notify the other party
+    const recipient = actorRole === "lecturer"
+        ? apt.studentId
+        : apt.lecturerId;
+
+    pushNotification(
+        recipient,
+        `Consultation ${apt.id} was cancelled. Reason: ${cleanReason}`,
+        { aptId: apt.id }
+    );
+
+    return {
+        ok: true,
+        appointment: apt
+    };
 }
 
 function decideRescheduleRequest(changeId, approve) {
