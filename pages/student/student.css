@@ -1,0 +1,56 @@
+* {box-sizing:border-box}
+body {margin:0;background:#f5f6fc;color:#18213b;font:15px/1.5 system-ui,sans-serif}
+nav,main {width:min(1100px,92%);margin:auto}
+header,.panel,article {background:white;border:1px solid #e0e4ef}
+nav,.brand,.hero,.buttons,.tabs,.row {display:flex;align-items:center;gap:12px}
+nav {min-height:74px}
+.brand {font-size:19px;letter-spacing:-.6px;color:#4137b9}
+.logo {background:#5144d6;color:white;border-radius:10px;width:34px;text-align:center;line-height:34px}
+.role,#name,p,small,.time {color:#586580}
+.role {border-left:1px solid #ddd;padding-left:13px}
+#name {margin-left:auto}
+.hero {margin:30px 0;justify-content:space-between;background:linear-gradient(110deg,#302988,#5647d6);padding:22px 4%;border-radius:22px;color:white}
+.hero svg {width:235px}
+.hero p,.label {color:#e1e1ff}
+.label {font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1.5px}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(26px,3vw,36px);letter-spacing:-1px;margin:6px 0}
+h2 {font-size:21px;letter-spacing:-.5px}
+h3 {font-size:16px}
+.columns {display:grid;grid-template-columns:1.35fr 1fr;gap:32px;align-items:start;margin-bottom:60px}
+section {min-width:0}
+.panel,article,dialog {border-radius:18px;padding:24px;box-shadow:0 4px 15px #27348206}
+button,select,input,textarea {font:inherit;font-size:14px;color:inherit;border:1px solid #d6dbeb;border-radius:10px;background:white;padding:10px 14px;min-width:0}
+button {font-weight:600;cursor:pointer}
+button:hover,.tabs [aria-pressed=true] {color:#4034bf;background:#ecebff;border-color:#c3bfff}
+.tabs {margin:14px 0;gap:6px}
+.tabs button {border-color:transparent;background:transparent}
+.row {justify-content:space-between;flex-wrap:wrap}
+article {margin-bottom:15px;overflow-wrap:anywhere}
+article p {margin:10px 0}
+.time {font-size:14px;margin-top:4px}
+.badge {font-size:12px;font-weight:700;color:#934e00;background:#fff2cf;border-radius:24px;padding:5px 12px}
+.Approved,#notice:not(:empty) {background:#dcf8ef;color:#11644c}
+.Cancelled,.Rejected {background:#ffebef;color:#a52944}
+.buttons {margin-top:18px;flex-wrap:wrap}
+.danger,#error {color:#b02342}
+.primary {background:#5043cd;color:white;border-color:#5043cd}
+label {display:block;font-size:14px;font-weight:600;margin:16px 0 5px}
+select,input,textarea {display:block;width:100%}
+textarea {resize:vertical}
+.panel p,dialog p {font-size:14px;margin-top:6px}
+#slots>div {border-top:1px solid #e6e9f3;padding-top:16px;margin:18px 0}
+#slots button {margin:10px 5px 0 0;color:#4337b8;background:#f2f2ff;border-color:#cccafa}
+#slots button:hover {background:#483dc1;color:white}
+small {display:block;margin-top:18px}
+#notice:not(:empty) {padding:12px 16px;margin-bottom:18px;border-radius:10px}
+dialog {width:min(450px,93%);color:inherit;border:none}
+dialog::backdrop {background:#13173c80}
+@media(max-width:800px){
+ .columns {grid-template-columns:1fr;gap:15px}
+ .role,#name,.hero svg {display:none}
+ nav {justify-content:space-between}
+ .hero {margin:18px 0;padding:24px 18px}
+ article,.panel,dialog {padding:18px}
+ .brand {font-size:16px;gap:7px}
+}

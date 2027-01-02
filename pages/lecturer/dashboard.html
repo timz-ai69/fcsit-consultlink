@@ -252,23 +252,115 @@
               <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
               <td class="py-2 pr-3">${statusBadge(a.status)}</td>
               <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
-              <td class="py-2 text-slate-600">${escapeHtml(a.remark || a.reason || "-")}</td>
-            </tr>
+              <td class="py-2 text-slate-600">${escapeHtml(a.rejectionRemark || a.remark || a.reason || "-")}</td>
           `).join("")
         : `<tr><td colspan="6" class="py-3 text-slate-400">No decided consultations yet.</td></tr>`;
 
-      const resch = getChangeRequests().filter((c) => c.status === "Pending");
-      document.getElementById("rescheduleList").innerHTML = resch.length
-        ? resch.map((c) => `
-            <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
-              <span>${escapeHtml(c.aptId)} → ${escapeHtml(c.newSlotId)}</span>
-              <div class="flex gap-2">
-                <button data-resch="${escapeHtml(c.id)}" data-ok="1" class="rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-2.5 py-1">Approve</button>
-                <button data-resch="${escapeHtml(c.id)}" data-ok="0" class="rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium px-2.5 py-1">Reject</button>
-              </div>
+      // Display pending rescheduling requests for this lecturer
+const resch = getChangeRequests().filter(c =>
+    c.status === "Pending" &&
+    approved.some(a => a.id === c.aptId)
+);
+
+document.getElementById("rescheduleList").innerHTML =
+    resch.length
+    ? resch.map(c => {
+
+        // Retrieve appointment details
+        const apt = approved.find(
+            a => a.id === c.aptId
+        );
+
+        // Retrieve original and requested slots
+        const oldSlot = slots.find(
+            s => s.id === apt.slotId
+        );
+
+        const newSlot = slots.find(
+            s => s.id === c.newSlotId
+        );
+
+        // Format appointment information
+        const originalTime = oldSlot
+            ? `${oldSlot.date} | ${oldSlot.startTime} - ${oldSlot.endTime}`
+            : "Original slot unavailable";
+
+        const requestedTime = c.date
+            ? `${c.date} | ${c.startTime} - ${c.endTime}`
+            : newSlot
+                ? `${newSlot.date} | ${newSlot.startTime} - ${newSlot.endTime}`
+                : "Requested slot unavailable";
+
+        return `
+            <div class="rounded-lg border border-slate-200
+                        bg-white p-4 text-sm space-y-3">
+
+                <div>
+                    ${formatStudent(usersMap, apt.studentId)}
+                </div>
+
+                <div class="text-slate-600">
+                    <strong>Consultation Type:</strong>
+                    ${escapeHtml(apt.type)}
+                </div>
+
+                <div class="text-slate-600">
+                    <strong>Purpose:</strong>
+                    ${escapeHtml(apt.purpose)}
+                </div>
+
+                <div class="rounded-lg bg-slate-100 p-3">
+                    <p class="text-xs font-semibold text-slate-500">
+                        Original Appointment
+                    </p>
+
+                    <p class="text-slate-800">
+                        ${escapeHtml(originalTime)}
+                    </p>
+                </div>
+
+                <div class="rounded-lg bg-indigo-50 p-3">
+                    <p class="text-xs font-semibold text-indigo-600">
+                        Requested Appointment
+                    </p>
+
+                    <p class="text-indigo-800">
+                        ${escapeHtml(requestedTime)}
+                    </p>
+                </div>
+
+                <div class="flex gap-2">
+
+                    <button
+                        data-resch="${escapeHtml(c.id)}"
+                        data-ok="1"
+                        class="rounded-lg bg-emerald-600
+                               hover:bg-emerald-700
+                               text-white px-4 py-2
+                               text-xs font-medium">
+                        Approve
+                    </button>
+
+                    <button
+                        data-resch="${escapeHtml(c.id)}"
+                        data-ok="0"
+                        class="rounded-lg bg-rose-600
+                               hover:bg-rose-700
+                               text-white px-4 py-2
+                               text-xs font-medium">
+                        Reject
+                    </button>
+
+                </div>
+
             </div>
-          `).join("")
-        : `<p class="text-sm text-slate-400">No pending reschedules.</p>`;
+        `;
+
+    }).join("")
+
+    : `<p class="text-sm text-slate-400">
+           No pending reschedules.
+       </p>`;
     }
 
     document.getElementById("seedRescheduleBtn").addEventListener("click", () => {

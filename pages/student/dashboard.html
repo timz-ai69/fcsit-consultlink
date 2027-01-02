@@ -1,31 +1,62 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Dashboard — FCSIT ConsultLink</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Student dashboard · FCSIT ConsultLink</title>
+  <link rel="stylesheet" href="student.css">
 </head>
-<body class="min-h-screen bg-slate-100">
-  <nav class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-    <h1 class="font-bold text-indigo-700 text-lg">FCSIT ConsultLink <span class="text-slate-400 font-normal">| Student</span></h1>
-    <div class="flex items-center gap-4">
-      <span id="userName" class="text-sm text-slate-700 font-medium"></span>
-      <button onclick="handleLogout()" class="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-medium">Logout</button>
-    </div>
-  </nav>
-  <main class="max-w-4xl mx-auto p-6">
-    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-      <h2 class="text-xl font-bold text-slate-900 mb-1">Student Module Workspace (Hazeem)</h2>
-      <p class="text-sm text-slate-500">Logged in successfully! This page is connected to <code>js/storage.js</code>.</p>
-    </div>
-  </main>
-  <script src="../../js/storage.js"></script>
-  <script>
-    const user = getCurrentUser();
-    if (!user || user.role !== "student") window.location.href = "../../index.html";
-    document.getElementById("userName").textContent = user.name;
-    function handleLogout() { logout(); window.location.href = "../../index.html"; }
-  </script>
+<body>
+<header><nav>
+  <strong class="brand"><span class="logo" aria-hidden="true">✓</span>FCSIT ConsultLink</strong>
+  <span class="role">Student portal</span>
+  <span id="name"></span><button id="logout">Log out</button>
+</nav></header>
+<main>
+  <div class="hero">
+    <div><div class="label" id="today"></div><h1 id="greeting"></h1><p id="summary"></p></div>
+    <svg viewBox="0 0 260 150" aria-hidden="true">
+      <g fill="none" stroke="#a8a1ff" opacity=".6"><ellipse cx="135" cy="81" rx="125" ry="39" transform="rotate(-18 135 81)"/><circle cx="135" cy="78" r="72"/></g>
+      <g transform="rotate(-9 130 80)">
+        <rect x="79" y="31" width="108" height="98" rx="13" fill="#9186fc"/>
+        <rect x="76" y="26" width="108" height="98" rx="13" fill="white"/>
+        <path d="M76 56V39Q76 26 89 26H171Q184 26 184 39V56Z" fill="#ffbc88"/>
+        <path d="M101 20v15m58-15v15" stroke="#312a82" stroke-width="8" stroke-linecap="round"/>
+        <path d="M96 73h73M96 90h73M96 107h73" stroke="#c6c6fb" stroke-width="9" stroke-dasharray="10 10"/>
+      </g>
+      <circle cx="180" cy="105" r="29" fill="#70e3c9"/><path d="m167 104 9 9 17-18" fill="none" stroke="#175b61" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M39 38h18m-9-9v18m164 8h12m-6-6v12" stroke="white" stroke-width="3"/>
+    </svg>
+  </div>
+  <div role="status" id="notice"></div>
+  <div class="columns">
+    <section>
+      <h2>My consultations</h2>
+      <div class="tabs"><button id="active" aria-pressed="true">Upcoming</button><button id="history" aria-pressed="false">History</button></div>
+      <div id="meetings"></div>
+    </section>
+    <section class="panel">
+      <h2>Find a time</h2>
+      <p>Choose an available slot to request a meeting.</p>
+      <label for="lecturer">Lecturer</label><select id="lecturer"></select>
+      <label for="date">Date</label><input id="date" type="date">
+      <div id="slots"></div>
+      <small>All times are in Malaysia time (UTC+8).</small>
+    </section>
+  </div>
+</main>
+<dialog aria-labelledby="title">
+  <form id="action">
+    <h2 id="title"></h2><p id="details"></p>
+    <div id="fields"></div>
+    <p role="alert" id="error"></p>
+    <div class="buttons"><button type="button" id="back">Go back</button><button id="confirm"></button></div>
+  </form>
+</dialog>
+<script src="../../js/storage.js"></script>
+<script src="../../js/slots.js"></script>
+<script src="../../js/notifications.js"></script>
+<script src="../../js/changes.js"></script>
+<script src="student.js"></script>
 </body>
 </html>
