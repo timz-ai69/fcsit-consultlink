@@ -252,8 +252,7 @@
               <td class="py-2 pr-3">${escapeHtml(a.type)}</td>
               <td class="py-2 pr-3">${statusBadge(a.status)}</td>
               <td class="py-2 pr-3">${escapeHtml(a.purpose)}</td>
-              <td class="py-2 text-slate-600">${escapeHtml(a.remark || a.reason || "-")}</td>
-            </tr>
+              <td class="py-2 text-slate-600">${escapeHtml(a.rejectionRemark || a.remark || a.reason || "-")}</td>
           `).join("")
         : `<tr><td colspan="6" class="py-3 text-slate-400">No decided consultations yet.</td></tr>`;
 
