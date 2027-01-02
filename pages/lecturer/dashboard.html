@@ -87,9 +87,7 @@
       <div>
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-sm font-bold text-slate-800">Pending Reschedules</h3>
-          <button id="seedRescheduleBtn" type="button" class="rounded border border-slate-300 hover:bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-            Seed Sample Reschedule
-          </button>
+          
         </div>
         <div id="rescheduleList" class="space-y-2"></div>
       </div>
@@ -363,24 +361,7 @@ document.getElementById("rescheduleList").innerHTML =
        </p>`;
     }
 
-    document.getElementById("seedRescheduleBtn").addEventListener("click", () => {
-      const openSlot = getLecturerSlots(currentUser.id).find((s) => !s.isBooked);
-      const apt = getAppointments().find((a) => a.lecturerId === currentUser.id);
-      if (!openSlot || !apt) {
-        showAlert("Create at least one unbooked slot first to seed a reschedule.", false);
-        return;
-      }
-      const changes = getChangeRequests();
-      changes.push({
-        id: "chg_" + Date.now(),
-        aptId: apt.id,
-        newSlotId: openSlot.id,
-        status: "Pending",
-      });
-      localStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
-      showAlert(`Seeded reschedule request for ${apt.id} → ${openSlot.id}.`, true);
-      render();
-    });
+
 
     document.getElementById("slotForm").addEventListener("submit", (e) => {
       e.preventDefault();
