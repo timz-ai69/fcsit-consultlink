@@ -84,36 +84,164 @@ function cancelConsultation(aptId, reason, actorRole = "lecturer") {
 }
 
 function decideRescheduleRequest(changeId, approve) {
-  const changes = getChangeRequests();
-  const chg = changes.find((c) => c.id === changeId);
-  if (!chg) return { ok: false, message: "Reschedule request not found." };
 
-  const apts = getAppointments();
-  const apt = apts.find((a) => a.id === chg.aptId);
-  const slots = getSlots();
-  if (!apt) return { ok: false, message: "Appointment not found." };
+    const changes = getChangeRequests();
+    const chg = changes.find(c => c.id === changeId);
 
-  if (approve) {
-    const newSlot = slots.find((s) => s.id === chg.newSlotId);
-    if (!newSlot || newSlot.isBooked) return { ok: false, message: "Target slot is no longer available." };
+    // Check whether the request exists
+    if (!chg) {
+        return {
+            ok: false,
+            message: "Reschedule request not found."
+        };
+    }
 
-    const oldSlot = slots.find((s) => s.id === apt.slotId);
-    if (oldSlot) oldSlot.isBooked = false;
-    newSlot.isBooked = true;
-    apt.slotId = newSlot.id;
-    apt.status = "Approved";
-    chg.status = "Approved";
-    pushNotification(apt.studentId, `Reschedule approved for ${apt.id} (${newSlot.date} ${newSlot.startTime}).`);
-  } else {
-    apt.status = "Approved";
-    chg.status = "Rejected";
-    pushNotification(apt.studentId, `Reschedule request for ${apt.id} was declined; original slot remains active.`);
-  }
+    // Prevent repeated decisions
+    if (chg.status !== "Pending") {
+        return {
+            ok: false,
+            message: "This request is no longer pending."
+        };
+    }
 
-  localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(slots));
-  localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(apts));
-  localStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
-  return { ok: true, change: chg };
+    const apts = getAppointments();
+    const apt = apts.find(a => a.id === chg.aptId);
+    const slots = getSlots();
+
+    // Validate appointment
+    if (!apt || apt.status !== "Approved") {
+        return {
+            ok: false,
+            message: "Appointment is no longer active."
+        };
+    }
+
+    // Check lecturer identity
+    const actor = getCurrentUser();
+
+    if (
+        !actor ||
+        actor.role !== "lecturer" ||
+        actor.id !== apt.lecturerId
+    ) {
+        return {
+            ok: false,
+            message: "You cannot manage this appointment."
+        };
+    }
+
+    if (approve) {
+
+        const newSlot = slots.find(
+            s => s.id === chg.newSlotId
+        );
+
+        const oldSlot = slots.find(
+            s => s.id === apt.slotId
+        );
+
+        // Validate original appointment time
+        if (!futureSlot(oldSlot)) {
+            return {
+                ok: false,
+                message: "The original appointment has passed."
+            };
+        }
+
+        // Validate the requested slot
+        if (
+            !futureSlot(newSlot) ||
+            newSlot.isBooked ||
+            newSlot.lecturerId !== apt.lecturerId
+        ) {
+            return {
+                ok: false,
+                message: "Requested slot is no longer available."
+            };
+        }
+
+        // Check whether the requested time was modified
+        if (
+            chg.date &&
+            (
+                chg.date !== newSlot.date ||
+                chg.startTime !== newSlot.startTime ||
+                chg.endTime !== newSlot.endTime
+            )
+        ) {
+            return {
+                ok: false,
+                message: "The requested time has changed."
+            };
+        }
+
+        // Prevent overlapping student appointments
+        if (
+            studentConflict(
+                apt.studentId,
+                newSlot,
+                apt.id
+            )
+        ) {
+            return {
+                ok: false,
+                message: "Student has another appointment at this time."
+            };
+        }
+
+        // Release the original slot
+        oldSlot.isBooked = false;
+
+        // Reserve the new slot
+        newSlot.isBooked = true;
+
+        // Update appointment details
+        apt.slotId = newSlot.id;
+        apt.status = "Approved";
+        chg.status = "Approved";
+
+        // Notify student of approval
+        pushNotification(
+            apt.studentId,
+            `Your rescheduling request was approved. ` +
+            `New appointment: ${newSlot.date} ` +
+            `at ${newSlot.startTime}.`
+        );
+
+    } else {
+
+        // Retain the original appointment
+        apt.status = "Approved";
+        chg.status = "Rejected";
+
+        // Notify student of rejection
+        pushNotification(
+            apt.studentId,
+            "Your rescheduling request was rejected. " +
+            "Your original appointment remains active."
+        );
+    }
+
+    // Save updated information
+    localStorage.setItem(
+        STORAGE_KEYS.SLOTS,
+        JSON.stringify(slots)
+    );
+
+    localStorage.setItem(
+        STORAGE_KEYS.APPOINTMENTS,
+        JSON.stringify(apts)
+    );
+
+    localStorage.setItem(
+        CHANGES_KEY,
+        JSON.stringify(changes)
+    );
+
+    return {
+        ok: true,
+        change: chg
+    };
 }
 // Check whether a consultation slot is in the future
 function futureSlot(slot) {
