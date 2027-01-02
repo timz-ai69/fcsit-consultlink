@@ -50,3 +50,83 @@ function decideRescheduleRequest(changeId, approve) {
   localStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
   return { ok: true, change: chg };
 }
+// Check whether a consultation slot is in the future
+function futureSlot(slot) {
+    return !!slot &&
+        Date.parse(
+            slot.date + "T" + slot.startTime + "+08:00"
+        ) > Date.now();
+}
+
+// Prevent students from booking overlapping appointments
+function studentConflict(studentId, target, exceptId) {
+    const slots = getSlots();
+
+    return getAppointments().some(a => {
+        if (
+            a.id === exceptId ||
+            a.studentId !== studentId ||
+            !["Pending", "Approved", "Reschedule Requested"]
+                .includes(a.status)
+        ) {
+            return false;
+        }
+
+        const s = slots.find(slot => slot.id === a.slotId);
+
+        return s &&
+            s.date === target.date &&
+            overlaps(
+                s.startTime,
+                s.endTime,
+                target.startTime,
+                target.endTime
+            );
+    });
+}
+
+// Allow students to request appointment rescheduling
+function requestTimeChange(apt, slot) {
+    const changes = getChangeRequests();
+
+    if (
+        apt.status !== "Approved" ||
+        slot.lecturerId !== apt.lecturerId ||
+        changes.some(c =>
+            c.aptId === apt.id &&
+            c.status === "Pending"
+        )
+    ) {
+        return {
+            ok: false,
+            message: "This appointment cannot be rescheduled."
+        };
+    }
+
+    // Keep the original appointment until lecturer approval
+    changes.push({
+        id: "chg_" + Date.now(),
+        aptId: apt.id,
+        newSlotId: slot.id,
+        date: slot.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        status: "Pending"
+    });
+
+    localStorage.setItem(
+        CHANGES_KEY,
+        JSON.stringify(changes)
+    );
+
+    // Notify the lecturer
+    pushNotification(
+        apt.lecturerId,
+        "Time change requested for " +
+        apt.id + " to " +
+        slot.date + " " +
+        slot.startTime
+    );
+
+    return { ok: true };
+}
